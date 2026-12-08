@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThreatLens // Tactical OSINT &amp; Threat Intake Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="chassis">
+
+  <!-- TOP TACTICAL TELEMETRY BAR -->
+  <header class="hud-topbar">
+    <div class="hud-brand">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+          <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <circle cx="14" cy="14" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="14" y1="0.5" x2="14" y2="6" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="14" y1="22" x2="14" y2="27.5" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="0.5" y1="14" x2="6" y2="14" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="22" y1="14" x2="27.5" y2="14" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="14" cy="14" r="2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">THREATLENS <span class="brand-ver mono">v2.4 // OSINT</span></div>
+        <div class="brand-sub">Artifact Validation &amp; Open-Source Threat Intelligence</div>
+      </div>
+    </div>
+
+    <div class="hud-telemetry">
+      <div class="tele-chip">
+        <span class="tele-label">POSTURE</span>
+        <span class="tele-val mono" id="posture-badge">STANDBY</span>
+      </div>
+      <div class="tele-chip">
+        <span class="tele-label">ENGINES</span>
+        <span class="tele-val mono is-ok">8 OSINT ARMED</span>
+      </div>
+      <div class="tele-chip">
+        <span class="tele-label">UTC</span>
+        <span class="tele-val mono" id="hud-clock">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="hud-session" id="sessionStatus">
+      <span class="session-dot" id="sessionDot"></span>
+      <span id="sessionText" class="mono">LOCKED</span>
+      <button type="button" class="btn-signout-mini" id="sidebar-signout" hidden>LOCK / SIGN OUT</button>
+    </div>
+  </header>
+
+  <!-- 4-STAGE PIPELINE & COMMAND NAVIGATION STRIP -->
+  <div class="command-strip">
+    <ol class="flow" id="flow" aria-label="Processing pipeline">
+      <li class="flow-step" data-step="1">
+        <span class="flow-index mono">01</span>
+        <div class="flow-copy">
+          <h3>Clearance</h3>
+          <p>Analyst auth</p>
+        </div>
+      </li>
+      <li class="flow-step" data-step="2">
+        <span class="flow-index mono">02</span>
+        <div class="flow-copy">
+          <h3>Intake</h3>
+          <p>Target vector</p>
+        </div>
+      </li>
+      <li class="flow-step" data-step="3">
+        <span class="flow-index mono">03</span>
+        <div class="flow-copy">
+          <h3>Local Verify</h3>
+          <p>Format &amp; bytes</p>
+        </div>
+      </li>
+      <li class="flow-step" data-step="4">
+        <span class="flow-index mono">04</span>
+        <div class="flow-copy">
+          <h3>OSINT &amp; Alert</h3>
+          <p>Feeds &amp; advice</p>
+        </div>
+      </li>
+    </ol>
+
+    <nav class="side-nav" id="side-nav" aria-label="Workspace navigation" hidden>
+      <button type="button" class="side-nav-btn is-active" data-nav="intake">
+        <span class="nav-code mono">01</span>
+        <span>SCANNER_DECK</span>
+      </button>
+      <button type="button" class="side-nav-btn" data-nav="dashboard">
+        <span class="nav-code mono">02</span>
+        <span>THREAT_LOG</span>
+        <span class="nav-badge" id="alert-count-badge" hidden>0</span>
+      </button>
+      <button type="button" class="side-nav-btn" data-nav="sources">
+        <span class="nav-code mono">03</span>
+        <span>OSINT_MATRIX</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="panel-console" id="panel-console">
+
+    <!-- SIGN IN (SPLIT CLEARANCE GATE) -->
+    <section id="view-signin" class="view view-auth">
+      <div class="auth-grid">
+        <div class="auth-brief instrument-box">
+          <div class="reticle-corners" aria-hidden="true"></div>
+          <div class="brief-head">
+            <span class="mono tag-amber">SIGNAL INTELLIGENCE GATE</span>
+            <h2>Verify identity before querying live open-source feeds.</h2>
+            <p>ThreatLens validates URLs, emails, domains, and binary files locally, then interrogates 8 public OSINT sources directly from your browser.</p>
+          </div>
+
+          <div class="radar-stage" aria-hidden="true">
+            <svg viewBox="0 0 220 220" class="radar-svg">
+              <circle cx="110" cy="110" r="96" class="radar-ring"/>
+              <circle cx="110" cy="110" r="64" class="radar-ring"/>
+              <circle cx="110" cy="110" r="32" class="radar-ring"/>
+              <line x1="110" y1="8" x2="110" y2="212" class="radar-axis"/>
+              <line x1="8" y1="110" x2="212" y2="110" class="radar-axis"/>
+              <g class="radar-sweep">
+                <path d="M110,110 L110,14 A96,96 0 0,1 193,62 Z" fill="url(#radarGrad)"/>
+                <line x1="110" y1="110" x2="110" y2="14" stroke="#f5a623" stroke-width="1.5"/>
+              </g>
+              <circle cx="152" cy="64" r="3.5" class="radar-blip blip-1"/>
+              <circle cx="72" cy="146" r="3" class="radar-blip blip-2"/>
+              <circle cx="164" cy="144" r="2.5" class="radar-blip blip-3"/>
+              <defs>
+                <linearGradient id="radarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5a623" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#f5a623" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="radar-readout mono">
+              <span>DNS // DoH + 1.1.1.2</span>
+              <span>SHODAN // INTERNETDB</span>
+              <span>RDAP // IANA BOOTSTRAP</span>
+              <span>FEEDS // SCAMSNIFFER + PHISH</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-card instrument-box">
+          <div class="reticle-corners" aria-hidden="true"></div>
+          <header class="view-head">
+            <span class="mono tag-muted">CLEARANCE // SIGN_IN</span>
+            <h1>Operator Sign In</h1>
+            <p>Enter your analyst credentials or launch the demo session.</p>
+          </header>
+          <form id="form-signin" novalidate>
+            <label class="field">
+              <span>Analyst Email</span>
+              <input type="email" name="email" id="signin-email" autocomplete="email" placeholder="analyst@domain.org" required>
+              <span class="field-error" id="err-signin-email"></span>
+            </label>
+            <label class="field">
+              <span>Passphrase</span>
+              <div class="input-with-action">
+                <input type="password" name="password" id="signin-password" autocomplete="current-password" placeholder="••••••••" required>
+                <button type="button" class="toggle-pw" data-target="signin-password" aria-label="Show password">SHOW</button>
+              </div>
+              <span class="field-error" id="err-signin-password"></span>
+            </label>
+            <div class="form-msg" id="signin-msg" role="alert"></div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Authorize &amp; Enter</button>
+              <button type="button" class="btn-ghost" id="demo-signin">Launch Demo Analyst</button>
+            </div>
+          </form>
+          <p class="switch">No clearance profile? <a href="#" id="go-register">Register analyst account</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- REGISTER -->
+    <section id="view-register" class="view view-narrow" hidden>
+      <div class="auth-card instrument-box">
+        <div class="reticle-corners" aria-hidden="true"></div>
+        <header class="view-head">
+          <span class="mono tag-muted">CLEARANCE // ENROLLMENT</span>
+          <h1>Create Analyst Profile</h1>
+          <p>Credentials are salted and hashed with SHA-256 locally on this workstation.</p>
+        </header>
+        <form id="form-register" novalidate>
+          <label class="field">
+            <span>Full name</span>
+            <input type="text" name="name" id="register-name" autocomplete="name" placeholder="Alex Mercer" required>
+            <span class="field-error" id="err-register-name"></span>
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" id="register-email" autocomplete="email" placeholder="alex@soc-team.org" required>
+            <span class="field-error" id="err-register-email"></span>
+          </label>
+          <label class="field">
+            <span>Passphrase</span>
+            <div class="input-with-action">
+              <input type="password" name="password" id="register-password" autocomplete="new-password" required>
+              <button type="button" class="toggle-pw" data-target="register-password" aria-label="Show password">SHOW</button>
+            </div>
+            <span class="field-hint">Minimum 8 characters. Salted SHA-256 digest stored locally.</span>
+            <span class="field-error" id="err-register-password"></span>
+          </label>
+          <label class="field">
+            <span>Confirm passphrase</span>
+            <div class="input-with-action">
+              <input type="password" name="confirm" id="register-confirm" autocomplete="new-password" required>
+              <button type="button" class="toggle-pw" data-target="register-confirm" aria-label="Show password">SHOW</button>
+            </div>
+            <span class="field-error" id="err-register-confirm"></span>
+          </label>
+          <div class="form-msg" id="register-msg" role="alert"></div>
+          <button type="submit" class="btn-primary">Provision Account</button>
+        </form>
+        <p class="switch">Already enrolled? <a href="#" id="go-signin">Return to Sign In</a></p>
+      </div>
+    </section>
+
+    <!-- INTAKE & LIVE SCANNER -->
+    <section id="view-intake" class="view view-wide" hidden>
+      <div class="deck-panel instrument-box">
+        <div class="reticle-corners" aria-hidden="true"></div>
+        <header class="view-head view-head-row">
+          <div>
+            <span class="mono tag-amber">ARTIFACT INTERROGATION DECK</span>
+            <h1>Submit &amp; Scan Target</h1>
+            <p id="welcome-line">Operator active.</p>
+          </div>
+          <button type="button" class="btn-ghost" id="signout">Lock Session</button>
+        </header>
+
+        <div class="type-select" role="tablist" aria-label="Item type" id="type-select">
+          <button type="button" class="type-btn is-active" data-type="url" role="tab" aria-selected="true">
+            <span class="mono">01</span> URL
+          </button>
+          <button type="button" class="type-btn" data-type="email" role="tab" aria-selected="false">
+            <span class="mono">02</span> EMAIL
+          </button>
+          <button type="button" class="type-btn" data-type="file" role="tab" aria-selected="false">
+            <span class="mono">03</span> FILE
+          </button>
+          <button type="button" class="type-btn" data-type="domain" role="tab" aria-selected="false">
+            <span class="mono">04</span> DOMAIN
+          </button>
+        </div>
+
+        <form id="form-intake" novalidate>
+          <label class="field" id="wrap-url">
+            <span>Target URL</span>
+            <input type="text" id="input-url" placeholder="https://example.com/reset-password" class="mono">
+            <span class="field-error" id="err-url"></span>
+          </label>
+
+          <label class="field" id="wrap-email" hidden>
+            <span>Target Email Address</span>
+            <input type="text" id="input-email" placeholder="sender@unknown-domain.com" class="mono">
+            <span class="field-error" id="err-email"></span>
+          </label>
+
+          <div class="field" id="wrap-file" hidden>
+            <span>Target File (Zero-Upload Local Binary Inspection)</span>
+            <label class="file-dropzone" id="file-dropzone" for="input-file">
+              <input type="file" id="input-file" class="file-input-hidden">
+              <div class="dropzone-inner">
+                <span class="mono dropzone-badge">DROP FILE OR BROWSE</span>
+                <span class="dropzone-name mono" id="file-chosen-name">No file selected (max 25 MB)</span>
+                <span class="field-hint">Computes SHA-256/SHA-1, checks magic-byte spoofing &amp; Shannon entropy locally — zero bytes uploaded.</span>
+              </div>
+            </label>
+            <span class="field-error" id="err-file"></span>
+          </div>
+
+          <label class="field" id="wrap-domain" hidden>
+            <span>Target Domain</span>
+            <input type="text" id="input-domain" placeholder="unknown-domain.com" class="mono">
+            <span class="field-error" id="err-domain"></span>
+          </label>
+
+          <div class="sample-bar" id="sample-bar">
+            <span class="sample-label mono">TEST VECTORS //</span>
+            <button type="button" class="sample-chip" data-sample="safe-url">Legit URL</button>
+            <button type="button" class="sample-chip" data-sample="phish-url">Phishing Lure</button>
+            <button type="button" class="sample-chip" data-sample="disp-email">Disposable Email</button>
+            <button type="button" class="sample-chip" data-sample="susp-domain">Lookalike Domain</button>
+            <button type="button" class="sample-chip" data-sample="eicar-file">EICAR .pdf.exe</button>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="submit-scan-btn">Validate &amp; Interrogate OSINT</button>
+          </div>
+        </form>
+
+        <!-- Step 3: Validation Receipt -->
+        <div class="receipt" id="receipt" hidden>
+          <div class="receipt-top">
+            <div class="receipt-status" id="receipt-status"></div>
+            <span class="scan-progress" id="scan-progress" hidden></span>
+          </div>
+          <dl class="receipt-grid">
+            <div><dt>Vector</dt><dd id="receipt-type" class="mono"></dd></div>
+            <div><dt>Target</dt><dd id="receipt-value" class="mono"></dd></div>
+            <div><dt>Ref ID</dt><dd id="receipt-ref" class="mono"></dd></div>
+            <div><dt>Timestamp</dt><dd id="receipt-time" class="mono"></dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <!-- Step 4: Threat Collection Report, Alerts & Advice -->
+      <div id="intake-report-mount"></div>
+
+      <section class="history instrument-box">
+        <div class="history-head">
+          <h2>Recent Interrogation Log</h2>
+          <button type="button" class="btn-link mono" id="go-dashboard-link">OPEN THREAT_LOG →</button>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+        <p class="history-empty" id="history-empty">No artifacts scanned yet — validated targets and forensic dossiers will appear here.</p>
+      </section>
+    </section>
+
+    <!-- THREAT DASHBOARD -->
+    <section id="view-dashboard" class="view view-wide" hidden>
+      <div class="deck-panel instrument-box">
+        <div class="reticle-corners" aria-hidden="true"></div>
+        <header class="view-head view-head-row">
+          <div>
+            <span class="mono tag-amber">SOC INCIDENT ARCHIVE</span>
+            <h1>Threat Collection Log</h1>
+            <p>Audit risk scores, open-source database hits, and recommended response actions.</p>
+          </div>
+          <button type="button" class="btn-primary" id="btn-new-scan">+ New Target Scan</button>
+        </header>
+
+        <div class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label mono">TOTAL SCANNED</span>
+            <strong class="kpi-val" id="kpi-total">0</strong>
+          </div>
+          <div class="kpi-card kpi-safe">
+            <span class="kpi-label mono">CLEARED / LOW</span>
+            <strong class="kpi-val" id="kpi-safe">0</strong>
+          </div>
+          <div class="kpi-card kpi-caution">
+            <span class="kpi-label mono">SUSPICIOUS</span>
+            <strong class="kpi-val" id="kpi-caution">0</strong>
+          </div>
+          <div class="kpi-card kpi-high">
+            <span class="kpi-label mono">HOSTILE ALERTS</span>
+            <strong class="kpi-val" id="kpi-high">0</strong>
+          </div>
+        </div>
+
+        <div class="ratio-bar-wrap" aria-label="Verdict distribution">
+          <div class="ratio-bar">
+            <span class="ratio-seg seg-safe" id="ratio-safe" style="width:0%"></span>
+            <span class="ratio-seg seg-caution" id="ratio-caution" style="width:0%"></span>
+            <span class="ratio-seg seg-high" id="ratio-high" style="width:0%"></span>
+          </div>
+        </div>
+
+        <div class="dash-toolbar">
+          <input type="search" id="dash-search" class="dash-search mono" placeholder="Filter by target or TL-... reference">
+          <select id="dash-filter-type" aria-label="Filter by item type">
+            <option value="all">All vectors</option>
+            <option value="url">URL</option>
+            <option value="email">Email</option>
+            <option value="file">File</option>
+            <option value="domain">Domain</option>
+          </select>
+          <select id="dash-filter-verdict" aria-label="Filter by verdict">
+            <option value="all">All verdicts</option>
+            <option value="high">High Risk</option>
+            <option value="caution">Suspicious</option>
+            <option value="safe">Low Risk</option>
+          </select>
+          <div class="dash-actions">
+            <button type="button" class="btn-ghost btn-sm" id="export-json">JSON</button>
+            <button type="button" class="btn-ghost btn-sm" id="export-csv">CSV</button>
+            <button type="button" class="btn-ghost btn-sm btn-danger-ghost" id="clear-history">Purge</button>
+          </div>
+        </div>
+
+        <ul id="dash-list" class="dash-list"></ul>
+        <p id="dash-empty" class="history-empty">No matching artifacts in the collection log.</p>
+      </div>
+
+      <div id="dash-report-mount"></div>
+    </section>
+
+    <!-- OSINT SOURCES & SETTINGS -->
+    <section id="view-sources" class="view view-wide" hidden>
+      <div class="settings-card instrument-box">
+        <div class="reticle-corners" aria-hidden="true"></div>
+        <header class="view-head">
+          <span class="mono tag-amber">INTELLIGENCE SOURCES &amp; CONFIG</span>
+          <h1>Open-Source Threat Matrix</h1>
+          <p>Configure live browser-side OSINT queries, threat blocklists, and optional API integrations.</p>
+        </header>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-live-osint" checked>
+          <div>
+            <strong>Enable live open-source network lookups</strong>
+            <span class="field-hint">Queries Cloudflare DoH, Cloudflare Security DNS (1.1.1.2), Google DoH, Shodan InternetDB, and IANA RDAP.</span>
+          </div>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-blocklists" checked>
+          <div>
+            <strong>Enable GitHub / jsDelivr OSINT blocklists</strong>
+            <span class="field-hint">Cross-checks disposable-email-domains, ScamSniffer blacklist, and BlockList Project phishing feed.</span>
+          </div>
+        </label>
+        <label class="field">
+          <span>Optional VirusTotal API v3 Key (stored locally)</span>
+          <input type="password" id="opt-vt-key" placeholder="Optional — paste personal free VirusTotal key" class="mono">
+          <span class="field-hint">Leave blank for zero-config OSINT feeds. External pivot links remain available for every target.</span>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-primary" id="save-settings">Commit Configuration</button>
+          <span class="form-msg ok" id="settings-msg"></span>
+        </div>
+      </div>
+
+      <div class="settings-card instrument-box">
+        <div class="card-head-row">
+          <div>
+            <h2>Live Feed Telemetry &amp; Latency</h2>
+            <p class="field-hint">Probe each open-source threat intelligence endpoint directly from this browser session.</p>
+          </div>
+          <button type="button" class="btn-ghost" id="ping-sources">Probe All Feeds</button>
+        </div>
+        <ul id="source-ping-list" class="ping-list">
+          <li class="ping-item"><span>Cloudflare DoH &amp; Security DNS (1.1.1.2)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>Google Public DNS-over-HTTPS (MX / SPF / DMARC)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>Shodan InternetDB (Ports, CVEs, Host Tags)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>IANA RDAP Bootstrap Registry (Domain Age &amp; Registrar)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>Disposable Email Domains (jsDelivr OSINT)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>ScamSniffer Phishing/Drainer DB (GitHub Raw)</span><span class="pill pill-info">ARMED</span></li>
+          <li class="ping-item"><span>BlockList Project Phishing Feed (GitHub Raw)</span><span class="pill pill-info">ARMED</span></li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/osint.js"></script>
+<script src="js/advisor.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
